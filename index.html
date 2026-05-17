@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Solver Integral Máster v10</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1e1e1e; color: #d4d4d4; padding: 20px; }
+        h1, h2, h3 { color: #569cd6; text-align: center; margin-top:0; }
+        .container { max-width: 1050px; margin: 0 auto; position: relative; }
+        .panel { background: #252526; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .setup-row { display: flex; justify-content: center; gap: 15px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+        input[type="number"] { background: #3c3c3c; color: white; border: 1px solid #555; padding: 8px; border-radius: 4px; width: 70px; text-align: center; }
+        select { background: #3c3c3c; color: white; border: 1px solid #555; padding: 8px; border-radius: 4px; }
+        button { color: white; border: none; padding: 10px 20px; font-size: 15px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: 0.2s; margin: 5px; }
+        .btn-blue { background: #0e639c; } .btn-blue:hover { background: #1177bb; }
+        .btn-green { background: #238636; } .btn-green:hover { background: #2ea043; }
+        .btn-purple { background: #6f42c1; } .btn-purple:hover { background: #8a2be2; }
+        .btn-outline { background: transparent; border: 1px solid #569cd6; color: #569cd6; } .btn-outline:hover { background: #569cd6; color: white; }
+        .btn-warning { background: #e67e22; color: white; } .btn-warning:hover { background: #d35400; }
+        .equation-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        
+        table { width: 100%; border-collapse: collapse; text-align: center; margin-top: 15px; background: #1e1e1e; }
+        th, td { border: 1px solid #444; padding: 8px; transition: 0.3s; }
+        th { background: #333; color: #ce9178; }
+        .pivote { background-color: #264f78 !important; font-weight: bold; color: #9cdcfe; }
+        .zj-row { background: #2d2d2d; font-weight: bold; }
+        .cjzj-row { background: #333; font-weight: bold; color: #dcdcaa; }
+        .ratio-col { background: #2a2a2a; color: #e67e22; font-weight: bold; border-left: 2px solid #555; }
+        
+        .celda-calc { cursor: help; }
+        .celda-calc:hover { background-color: #3a3a3a !important; box-shadow: inset 0 0 5px rgba(255,255,255,0.2); }
+        
+        #panelInspector { border-left: 5px solid #f1c40f; display: none; }
+        #textoInspector { font-family: monospace; font-size: 18px; color: #f1c40f; background: #111; padding: 15px; border-radius: 4px; margin: 0; }
+        
+        .guia-table th { background: #0e639c; color: white; }
+        .guia-table td { text-align: left; vertical-align: top; }
+        .guia-highlight { color: #dcdcaa; font-weight: bold; }
+        .guia-table tr.clickable { cursor: pointer; }
+        .guia-table tr.clickable:hover { background-color: #264f78; }
+        .highlight-interactivo { background-color: rgba(241, 196, 15, 0.3) !important; border: 2px solid #f1c40f !important; color: #fff !important; }
+        
+        #graficoContenedor { width: 100%; height: 600px; margin-top: 20px; }
+        .resultado-texto { text-align: center; font-size: 18px; color: #9cdcfe; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>⚙️ Solver Integral Educativo v10</h1>
+        
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="btn-outline" onclick="toggleGuia()">📖 Guía Económica Interactiva</button>
+        </div>
+
+        <div class="panel" id="panelInspector">
+            <h3 style="color: #f1c40f; text-align: left; margin-bottom: 10px;">🔍 Fórmula de la Celda Seleccionada:</h3>
+            <p id="textoInspector">Haz clic en cualquier número de Zj, Cj-Zj o Ratio (&theta;) en las tablas de abajo para ver su cálculo exacto.</p>
+        </div>
+
+        <div class="panel" id="panelGuia" style="display: none; border: 1px solid #569cd6;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin: 0; color: #9cdcfe;">Guía Interactiva: Haz clic en una fila para resaltar las tablas</h2>
+                <div>
+                    <button onclick="resaltarEnTablas('')" style="background: #d32f2f; padding: 5px 10px; font-size: 12px; border:none; color:white; border-radius:3px; cursor: pointer;">Quitar Selección</button>
+                </div>
+            </div>
+            <table class="guia-table">
+                <tr><th>Zona de la Tabla</th><th>Nombre Matemático</th><th>Significado Económico / Físico</th></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-cj')"><td><strong>Encabezado (C<sub>j</sub>)</strong></td><td>Coeficientes Obj.</td><td><span class="guia-highlight">"Precio de Venta".</span> Lo que te pagan por cada unidad de esa variable.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-base')"><td><strong>Columna Base</strong></td><td>Variables Básicas</td><td><span class="guia-highlight">"La Realidad Actual".</span> Los proyectos en curso hoy o los recursos que sobran.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-cb')"><td><strong>Columna CB</strong></td><td>Costo de la Base</td><td><span class="guia-highlight">"Ganancia Asegurada".</span> Es el C<sub>j</sub> de las variables que están en tu base.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-vld')"><td><strong>Columna VLD</strong></td><td>Valores Lado Derecho</td><td><span class="guia-highlight">"Nivel de Producción".</span> Cuántas unidades fabricas de la base o cuánto sobra.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-z-total')"><td><strong>Cruce Base vs VLD</strong></td><td>Función Objetivo (Z)</td><td><span class="guia-highlight">"La Caja Registradora".</span> Plata total que gana tu sistema en este exacto momento.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-matriz')"><td><strong>Matriz Interna</strong></td><td>Tasas de Sustitución</td><td><span class="guia-highlight">"El Consumo".</span> Cuánto de tu base consumes para fabricar 1 unidad nueva.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-zj')"><td><strong>Fila inferior (Z<sub>j</sub>)</strong></td><td>Costo de Oportunidad</td><td><span class="guia-highlight">"El Sacrificio".</span> Dinero que pierdes al forzar la entrada de 1 unidad de esta columna.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-sombra')"><td><strong>Z<sub>j</sub> en Holguras</strong></td><td>Precios Sombra</td><td><span class="guia-highlight">"Valor Marginal".</span> Ganancia extra que te daría conseguir 1 unidad más de ese recurso.</td></tr>
+                <tr class="clickable" onclick="resaltarEnTablas('cell-cjzj')"><td><strong>Fila (C<sub>j</sub> - Z<sub>j</sub>)</strong></td><td>Beneficio Neto</td><td><span class="guia-highlight">"El Veredicto".</span> Ganancia real restando tu sacrificio (Z<sub>j</sub>) del precio de venta (C<sub>j</sub>).</td></tr>
+            </table>
+        </div>
+        
+        <div class="panel">
+            <h3>1. Dimensiones</h3>
+            <div class="setup-row">
+                <label>Objetivo:</label>
+                <select id="tipoOpt"><option value="MAX">Maximizar</option><option value="MIN">Minimizar</option></select>
+                <label>Variables (X):</label>
+                <input type="number" id="numVars" min="2" value="2" onchange="verificarDimensiones()">
+                <label>Restricciones:</label>
+                <input type="number" id="numRest" min="1" value="3">
+                <button class="btn-blue" onclick="generarFormulario()">Generar Cuadrícula</button>
+                <button class="btn-warning" onclick="cargarEjemplo()">Cargar Ejemplo</button>
+            </div>
+        </div>
+
+        <div class="panel" id="panelFormulario" style="display: none;">
+            <h3>2. Ingreso de Datos</h3>
+            <div id="formZ"></div>
+            <hr style="border-color: #444; margin: 20px 0;">
+            <div id="formRestricciones"></div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn-green" onclick="resolverSimplex()">Tablas Simplex Paso a Paso</button>
+                <button class="btn-purple" id="btnGrafico" onclick="resolverGrafico()">Método Gráfico 📈</button>
+            </div>
+        </div>
+
+        <div id="panelResultados"></div>
+    </div>
+
+    <script>
+        function cargarEjemplo() {
+            document.getElementById('tipoOpt').value = 'MAX'; document.getElementById('numVars').value = 2; document.getElementById('numRest').value = 3;
+            generarFormulario();
+            document.getElementById('z_x1').value = 800; document.getElementById('z_x2').value = 1400;
+            document.getElementById('r1_x1').value = 11; document.getElementById('r1_x2').value = 22; document.getElementById('r1_signo').value = '<='; document.getElementById('r1_vld').value = 352;
+            document.getElementById('r2_x1').value = 5; document.getElementById('r2_x2').value = 8; document.getElementById('r2_signo').value = '<='; document.getElementById('r2_vld').value = 132;
+            document.getElementById('r3_x1').value = 3; document.getElementById('r3_x2').value = 5; document.getElementById('r3_signo').value = '<='; document.getElementById('r3_vld').value = 88;
+        }
+
+        function toggleGuia() {
+            const panel = document.getElementById('panelGuia');
+            panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
+        }
+
+        function resaltarEnTablas(clase) {
+            document.querySelectorAll('.highlight-interactivo').forEach(el => el.classList.remove('highlight-interactivo'));
+            if(clase) document.querySelectorAll('.' + clase).forEach(el => el.classList.add('highlight-interactivo'));
+        }
+
+        function verDetalle(textoExplicacion) {
+            const inspector = document.getElementById('textoInspector');
+            inspector.style.opacity = 0;
+            setTimeout(() => { inspector.innerHTML = textoExplicacion; inspector.style.opacity = 1; }, 150);
+        }
+
+        const M_VAL = 100000000;
+        let tipoOptGlobal = 'MAX';
+        let Cj = [], headers = [], baseActual = [], matriz = [], iteracionCount = 1;
+
+        function verificarDimensiones() {
+            let btn = document.getElementById('btnGrafico');
+            if(btn) btn.style.display = (parseInt(document.getElementById('numVars').value) === 2) ? 'inline-block' : 'none';
+        }
+
+        function generarFormulario() {
+            const nV = parseInt(document.getElementById('numVars').value);
+            const nR = parseInt(document.getElementById('numRest').value);
+            const tipo = document.getElementById('tipoOpt').value;
+            let htmlZ = `<div class="equation-row"><strong>${tipo} Z = </strong>`;
+            for (let i=1; i<=nV; i++) htmlZ += `<input type="number" id="z_x${i}" value="0" step="any"> X${i} ${i<nV?'+':''}`;
+            htmlZ += `</div>`; document.getElementById('formZ').innerHTML = htmlZ;
+            let htmlRest = ``;
+            for (let i=1; i<=nR; i++) {
+                htmlRest += `<div class="equation-row"><strong>R${i}: </strong>`;
+                for (let j=1; j<=nV; j++) htmlRest += `<input type="number" id="r${i}_x${j}" value="0" step="any"> X${j} ${j<nV?'+':''}`;
+                htmlRest += `<select id="r${i}_signo"><option value="<=">&le;</option><option value="=">=</option><option value=">=">&ge;</option></select>`;
+                htmlRest += `<input type="number" id="r${i}_vld" value="0" step="any"></div>`;
+            }
+            document.getElementById('formRestricciones').innerHTML = htmlRest; document.getElementById('panelFormulario').style.display = 'block';
+            verificarDimensiones();
+        }
+
+        function formatNum(num) {
+            if (num <= -90000000) return "-M"; if (num >=  90000000) return "+M";
+            return Number.isInteger(num) ? num : parseFloat(num.toFixed(3));
+        }
+
+        function resolverSimplex() {
+            const nV = parseInt(document.getElementById('numVars').value);
+            const nR = parseInt(document.getElementById('numRest').value);
+            tipoOptGlobal = document.getElementById('tipoOpt').value;
+            let penalM = (tipoOptGlobal === 'MAX') ? -M_VAL : M_VAL; 
+            document.getElementById('panelInspector').style.display = 'block';
+
+            Cj = []; headers = []; baseActual = []; matriz = []; iteracionCount = 1;
+            // AQUI AGREGAMOS EL BOTON DE IR AL FINAL
+            document.getElementById('panelResultados').innerHTML = `
+                <div style="text-align:center">
+                    <button id="btnIterar" class="btn-green" onclick="ejecutarPasoSimplex()">Siguiente Iteración 🚀</button>
+                    <button id="btnFinal" class="btn-blue" onclick="irAlFinal()">Ir al Final ⏩</button>
+                </div><div id="tableros"></div>`;
+
+            for (let i=1; i<=nV; i++) { Cj.push(parseFloat(document.getElementById(`z_x${i}`).value)); headers.push(`X${i}`); }
+            for (let i=1; i<=nR; i++) {
+                let fila = [parseFloat(document.getElementById(`r${i}_vld`).value)];
+                for (let j=1; j<=nV; j++) fila.push(parseFloat(document.getElementById(`r${i}_x${j}`).value));
+                matriz.push(fila);
+            }
+
+            let cS = 1, cA = 1;
+            for (let i=1; i<=nR; i++) {
+                let signo = document.getElementById(`r${i}_signo`).value; matriz.forEach(f => f.push(0)); 
+                if (signo === '<=') { headers.push(`S${cS}`); Cj.push(0); matriz[i-1][matriz[i-1].length-1] = 1; baseActual.push(headers.length-1); cS++; } 
+                else if (signo === '>=') {
+                    headers.push(`S${cS}`); Cj.push(0); matriz[i-1][matriz[i-1].length-1] = -1; cS++;
+                    matriz.forEach(f => f.push(0)); headers.push(`A${cA}`); Cj.push(penalM); matriz[i-1][matriz[i-1].length-1] = 1; baseActual.push(headers.length-1); cA++;
+                } else if (signo === '=') {
+                    headers[headers.length-1] = `A${cA}`; Cj.push(penalM); matriz[i-1][matriz[i-1].length-1] = 1; baseActual.push(headers.length-1); cA++;
+                }
+            }
+            ejecutarPasoSimplex();
+        }
+
+        // FUNCION PARA SALTAR HASTA EL OPTIMO
+        function irAlFinal() {
+            let btnIterar = document.getElementById('btnIterar');
+            let safetyCounter = 0; // Previene un bucle infinito si el problema está degenerado
+            
+            while (!btnIterar.disabled && safetyCounter < 25) {
+                ejecutarPasoSimplex();
+                safetyCounter++;
+            }
+        }
+
+        function ejecutarPasoSimplex() {
+            let Zj = new Array(Cj.length + 1).fill(0); let CjZj = new Array(Cj.length).fill(0); let ratios = new Array(matriz.length).fill('-');
+            for (let col = 0; col <= Cj.length; col++) { let sumaZ = 0; for (let fila = 0; fila < baseActual.length; fila++) sumaZ += Cj[baseActual[fila]] * matriz[fila][col]; Zj[col] = sumaZ; }
+
+            let mejorCjZj = 0, colPivote = -1;
+            for (let j = 0; j < Cj.length; j++) {
+                CjZj[j] = Cj[j] - Zj[j + 1];
+                if (tipoOptGlobal === 'MAX') { if (CjZj[j] > 0.001 && CjZj[j] > mejorCjZj) { mejorCjZj = CjZj[j]; colPivote = j + 1; } } 
+                else { if (CjZj[j] < -0.001 && CjZj[j] < mejorCjZj) { mejorCjZj = CjZj[j]; colPivote = j + 1; } }
+            }
+
+            let filaPivote = -1, menorRatio = Infinity;
+            if (colPivote !== -1) {
+                for (let i = 0; i < matriz.length; i++) {
+                    let valPivote = matriz[i][colPivote];
+                    if (valPivote > 0) { let ratio = matriz[i][0] / valPivote; ratios[i] = ratio; if (ratio < menorRatio) { menorRatio = ratio; filaPivote = i; } }
+                }
+            }
+
+            dibujarTablaEducativa(Zj, CjZj, filaPivote, colPivote, ratios);
+
+            if (colPivote === -1 || filaPivote === -1) {
+                let btn = document.getElementById('btnIterar'); btn.disabled = true;
+                let btnFinal = document.getElementById('btnFinal'); if(btnFinal) btnFinal.style.display = 'none'; // Ocultamos el botón "Ir al Final"
+                
+                if (colPivote === -1) {
+                    let esInfactible = false; for (let i = 0; i < baseActual.length; i++) { if (headers[baseActual[i]].startsWith('A') && matriz[i][0] > 0.001) esInfactible = true; }
+                    let multiplesOptimos = false; for (let j = 0; j < Cj.length; j++) { if (!baseActual.includes(j) && Math.abs(CjZj[j]) < 0.001) multiplesOptimos = true; }
+                    if (esInfactible) { btn.innerText = "❌ Infactible"; btn.style.background = "#d32f2f"; } 
+                    else if (multiplesOptimos) { btn.innerText = "🏆 Múltiples Soluciones"; btn.style.background = "#f57c00"; } 
+                    else { btn.innerText = "🏆 Solución Óptima"; btn.style.background = "#388e3c"; }
+                } else {
+                    btn.innerText = "⚠️ No Acotado"; btn.style.background = "#d32f2f";
+                }
+                return; 
+            }
+
+            let elementoPivote = matriz[filaPivote][colPivote]; let nuevaMatriz = []; baseActual[filaPivote] = colPivote - 1;
+            nuevaMatriz[filaPivote] = matriz[filaPivote].map(val => val / elementoPivote);
+            for (let i = 0; i < matriz.length; i++) { if (i !== filaPivote) { let multi = matriz[i][colPivote]; nuevaMatriz[i] = matriz[i].map((val, idx) => val - (multi * nuevaMatriz[filaPivote][idx])); } }
+            matriz = nuevaMatriz; iteracionCount++;
+        }
+
+        function dibujarTablaEducativa(Zj, CjZj, filaPiv, colPiv, ratios) {
+            let html = `<div class="panel"><h3>Tabla ${iteracionCount}</h3><table><tr><th>CB</th><th>Base</th><th>VLD</th>`;
+            Cj.forEach(c => html += `<th class="cell-cj">${formatNum(c)}</th>`);
+            html += `<th class="ratio-col">Ratio (&theta;)</th></tr><tr><th></th><th></th><th></th>`;
+            headers.forEach(h => html += `<th>${h}</th>`);
+            html += `<th class="ratio-col"></th></tr>`;
+
+            for (let i = 0; i < matriz.length; i++) {
+                let nombreBase = headers[baseActual[i]]; let cb = formatNum(Cj[baseActual[i]]);
+                html += `<tr><td class="cell-cb">${cb}</td><td class="cell-base"><strong>${nombreBase}</strong></td>`;
+                for (let j = 0; j < matriz[i].length; j++) {
+                    let classPiv = (i === filaPiv && j === colPiv) ? " pivote" : ""; let tdClass = (j === 0) ? "cell-vld" : "cell-matriz";
+                    html += `<td class="${tdClass}${classPiv}">${formatNum(matriz[i][j])}</td>`;
+                }
+                let rTxt = ratios[i] === '-' ? '-' : formatNum(ratios[i]); let formulaRatio = "";
+                if (colPiv !== -1) { if (ratios[i] !== '-') formulaRatio = `Cálculo de &theta;: VLD (${formatNum(matriz[i][0])}) / Columna Entrante (${formatNum(matriz[i][colPiv])}) = ${rTxt}`; else formulaRatio = `No se calcula &theta;: La celda de la columna entrante es negativa o cero.`; } else { formulaRatio = `Óptimo alcanzado, no hay columna entrante.`; }
+                html += `<td class="ratio-col celda-calc" onclick='verDetalle("${formulaRatio}")'>${rTxt}</td></tr>`;
+            }
+
+            html += `<tr class="zj-row"><td></td><td>Zj</td>`;
+            Zj.forEach((z, idx) => {
+                let claseZ = "cell-zj"; if (idx === 0) claseZ = "cell-z-total"; else if (headers[idx - 1] && headers[idx - 1].startsWith('S')) claseZ += " cell-sombra";
+                let formulaZArray = baseActual.map((b, fila) => `(${formatNum(Cj[b])} &times; ${formatNum(matriz[fila][idx])})`);
+                let strFormulaZ = `Cálculo Zj: ${formulaZArray.join(' + ')} = ${formatNum(z)}`;
+                html += `<td class="${claseZ} celda-calc" onclick='verDetalle("${strFormulaZ}")'>${formatNum(z)}</td>`;
+            });
+            html += `<td class="ratio-col"></td></tr><tr class="cjzj-row"><td></td><td>Cj - Zj</td><td></td>`;
+            CjZj.forEach((cz, idx) => {
+                let strCjZj = `Cálculo (Cj - Zj): Precio Cj (${formatNum(Cj[idx])}) - Costo Zj (${formatNum(Zj[idx+1])}) = ${formatNum(cz)}`;
+                html += `<td class="cell-cjzj celda-calc" onclick='verDetalle("${strCjZj}")'>${formatNum(cz)}</td>`;
+            });
+            html += `<td class="ratio-col"></td></tr></table></div>`;
+            document.getElementById('tableros').innerHTML += html;
+        }
+
+        // --- MOTOR GRÁFICO ---
+        function resolverGrafico() {
+            const tipoOpt = document.getElementById('tipoOpt').value; const c1 = parseFloat(document.getElementById('z_x1').value); const c2 = parseFloat(document.getElementById('z_x2').value); const numRest = parseInt(document.getElementById('numRest').value);
+            let restricciones = [];
+            for (let i = 1; i <= numRest; i++) restricciones.push({ A: parseFloat(document.getElementById(`r${i}_x1`).value), B: parseFloat(document.getElementById(`r${i}_x2`).value), signo: document.getElementById(`r${i}_signo`).value, C: parseFloat(document.getElementById(`r${i}_vld`).value) });
+            
+            let lineas = [...restricciones, {A: 1, B: 0, signo: '>=', C: 0}, {A: 0, B: 1, signo: '>=', C: 0}];
+            let intersecciones = [];
+            for (let i = 0; i < lineas.length; i++) for (let j = i + 1; j < lineas.length; j++) { let p = calcularInterseccion(lineas[i], lineas[j]); if (p) intersecciones.push(p); }
+            let puntosFactibles = intersecciones.filter(p => esFactible(p, restricciones));
+            if (puntosFactibles.length === 0) { document.getElementById('panelResultados').innerHTML = `<div class="panel"><h2 style="color:#d32f2f">❌ Problema Infactible</h2></div>`; return; }
+
+            puntosFactibles = puntosFactibles.filter((p, index, self) => index === self.findIndex((t) => (Math.abs(t.x - p.x) < 0.001 && Math.abs(t.y - p.y) < 0.001)));
+            puntosFactibles = ordenarPoligono(puntosFactibles);
+
+            let mejorZ = (tipoOpt === 'MAX') ? -Infinity : Infinity; let mejorPunto = null;
+            puntosFactibles.forEach(p => { p.z = (c1 * p.x) + (c2 * p.y); if (tipoOpt === 'MAX' && p.z > mejorZ) { mejorZ = p.z; mejorPunto = p; } if (tipoOpt === 'MIN' && p.z < mejorZ) { mejorZ = p.z; mejorPunto = p; } });
+            dibujarConPlotly(restricciones, puntosFactibles, mejorPunto, mejorZ, c1, c2, tipoOpt);
+        }
+
+        function calcularInterseccion(L1, L2) {
+            let determinante = (L1.A * L2.B) - (L2.A * L1.B);
+            if (Math.abs(determinante) < 0.0001) return null; 
+            return {x: Math.round((((L1.C * L2.B) - (L2.C * L1.B)) / determinante)*1000)/1000, y: Math.round((((L1.A * L2.C) - (L2.A * L1.C)) / determinante)*1000)/1000};
+        }
+        function esFactible(p, restricciones) {
+            if (p.x < -0.001 || p.y < -0.001) return false;
+            for (let r of restricciones) { let valor = (r.A * p.x) + (r.B * p.y); if (r.signo === '<=' && valor > r.C + 0.001) return false; if (r.signo === '>=' && valor < r.C - 0.001) return false; if (r.signo === '=' && Math.abs(valor - r.C) > 0.001) return false; } return true;
+        }
+        function ordenarPoligono(puntos) {
+            let cx = puntos.reduce((sum, p) => sum + p.x, 0) / puntos.length; let cy = puntos.reduce((sum, p) => sum + p.y, 0) / puntos.length;
+            return puntos.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+        }
+
+        function dibujarConPlotly(restricciones, poligono, mejorPunto, mejorZ, c1, c2, tipoOpt) {
+            let maxEscala = Math.max(...poligono.map(p => Math.max(p.x, p.y))) * 1.5 || 10; let trazos = [];
+            let cx = poligono.map(p => p.x); cx.push(cx[0]); let cy = poligono.map(p => p.y); cy.push(cy[0]);
+            trazos.push({ x: cx, y: cy, fill: 'toself', fillcolor: 'rgba(46, 160, 67, 0.4)', line: {color: 'rgba(255,255,255,0)'}, name: 'Área Factible', hoverinfo: 'none' });
+            restricciones.forEach((r, idx) => {
+                let xVals = [0, maxEscala], yVals = [];
+                if (Math.abs(r.B) > 0.001) yVals = [(r.C - r.A*0)/r.B, (r.C - r.A*maxEscala)/r.B]; else { xVals = [r.C/r.A, r.C/r.A]; yVals = [0, maxEscala]; }
+                trazos.push({ x: xVals, y: yVals, mode: 'lines', line: {width: 2}, name: `R${idx+1}` });
+            });
+            trazos.push({ x: poligono.map(p => p.x), y: poligono.map(p => p.y), text: poligono.map(p => `Z=${p.z}`), mode: 'markers', marker: {color: 'white', size: 8}, name: 'Vértices', hoverinfo: 'x+y+text' });
+            trazos.push({ x: [mejorPunto.x], y: [mejorPunto.y], mode: 'markers', marker: {color: '#f1c40f', size: 16, symbol: 'star'}, name: 'ÓPTIMO' });
+
+            let layout = { title: 'Método Gráfico', xaxis: { title: 'X1', range: [-0.5, maxEscala], zeroline: true }, yaxis: { title: 'X2', range: [-0.5, maxEscala], zeroline: true }, plot_bgcolor: '#1e1e1e', paper_bgcolor: '#252526', font: {color: '#d4d4d4'} };
+            document.getElementById('panelResultados').innerHTML = `<div class="panel"><div class="resultado-texto"><strong>Solución Óptima (${tipoOpt}):</strong> Z = ${mejorZ.toFixed(2)}<br><strong>Punto:</strong> X1 = ${mejorPunto.x}, X2 = ${mejorPunto.y}</div><div id="graficoContenedor"></div></div>`;
+            Plotly.newPlot('graficoContenedor', trazos, layout);
+        }
+    </script>
+</body>
+</html>
